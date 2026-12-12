@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Newman Cardinals • 6th Grade Basketball Tracker</title>
+  <!-- PWA Manifest & Service Worker Registration -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#8B0000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cardinals Hoops" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+  <style>
+    :root {
+      --cardinal: #8B0000;
+      --cardinal-dark: #630000;
+      --cardinal-light: #FDF2F2;
+      --gold: #D97706;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --green: #15803D;
+      --green-bg: #DCFCE7;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --blue: #1D4ED8;
+      --blue-bg: #DBEAFE;
+      --red: #B91C1C;
+      --red-bg: #FEE2E2;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--cardinal) 0%, var(--cardinal-dark) 100%);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--cardinal);
+      font-weight: 900;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      opacity: 0.88;
+      font-weight: 500;
+    }
+
+    .offline-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      white-space: nowrap;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(139, 0, 0, 0.25);
+      border-color: var(--cardinal);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 13px;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--cardinal);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--cardinal-dark);
+    }
+
+    .btn-secondary {
+      background: #F1F5F9;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid #FECACA;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    /* Sub-pills */
+    .pill-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .pill-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-btn.active {
+      background: var(--cardinal);
+      color: #fff;
+    }
+
+    /* Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Roster Row */
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .player-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .player-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .jersey-badge {
+      background: var(--cardinal);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    .player-name {
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .focus-count-tag {
+      background: var(--cardinal-light);
+      color: var(--cardinal);
+      border: 1px solid #FECACA;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    /* Attendance Toggle Group */
+    .att-group {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .att-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 0;
+      background: #F1F5F9;
+      color: #475569;
+      border: 1px solid var(--border);
+    }
+
+    .att-btn.active-P { background: var(--green); color: #fff; border-color: var(--green); }
+    .att-btn.active-E { background: #EA580C; color: #fff; border-color: #EA580C; }
+    .att-btn.active-L { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .att-btn.active-U { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* Focus Chips */
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: #334155;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--cardinal-light);
+      color: var(--cardinal);
+      border-color: var(--cardinal);
+      font-weight: 700;
+    }
+
+    .focus-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 6px;
+      background: #fff;
+    }
+
+    .focus-cat-badge {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #E2E8F0;
+      color: #334155;
+      margin-right: 6px;
+    }
+
+    /* Practice Timeline Block */
+    .timeline-block {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cardinal);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      background: #fff;
+    }
+
+    .time-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--cardinal-light);
+      color: var(--cardinal);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .cat-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: #334155;
+    }
+
+    .link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      padding: 4px 9px;
+      border-radius: 6px;
+      text-decoration: none;
+      margin-top: 6px;
+      margin-right: 6px;
+    }
+
+    .doc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      background: #F1F5F9;
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 6px;
+      margin-top: 6px;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pct-good { color: var(--green); font-weight: 800; }
+    .pct-warn { color: var(--amber); font-weight: 800; }
+    .pct-bad  { color: var(--red); font-weight: 800; }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 40;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 0;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn span.icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--cardinal);
+      background: var(--cardinal-light);
+    }
+
+    /* Modals / Drawers */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1E293B;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 90;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Print Gym Card */
+    @media print {
+      header, nav.bottom-nav, .no-print, .pill-bar {
+        display: none !important;
+      }
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      main {
+        max-width: 100%;
+        padding: 0;
+      }
+      .card, .timeline-block {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">NC</div>
+      <div>
+        <div class="brand-title">Newman Cardinals</div>
+        <div class="brand-sub">6th Grade Boys Basketball • Season Tracker</div>
+      </div>
+    </div>
+    <div class="offline-pill" id="offlineStatus">● Offline Ready</div>
+  </header>
+
+  <main>
+    <!-- ==================== TAB 1: ROLL CALL ==================== -->
+    <section id="tab-rollcall" class="tab-panel active">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Session Roll Call</h2>
+          <div class="row">
+            <button class="btn-secondary btn-sm" id="btnJumpToPlan" style="display:none;" onclick="jumpToLinkedPlan()">📋 Open Practice Plan</button>
+            <button class="btn-primary btn-sm" onclick="openNewSessionModal()">+ New Session</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom: 10px;">
+          <div style="flex: 1; min-width: 220px;">
+            <label class="field-label">Active Session</label>
+            <select id="sessionSelect" onchange="selectSession(this.value)"></select>
+          </div>
+          <div style="display:flex; gap:6px; align-self:flex-end;">
+            <button class="btn-success btn-sm" onclick="markAllPresent()">✓ Mark All Present</button>
+            <button class="btn-danger btn-sm" onclick="deleteCurrentSession()" title="Delete session">🗑</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">Session Notes (Hustle, Lineups, Parent Notices)</label>
+          <input type="text" id="sessionNoteInput" placeholder="e.g., Holy Name Christmas concert absences noted; worked on Box 1 BLOB" oninput="updateSessionNote(this.value)" />
+        </div>
+      </div>
+
+      <div class="stats-strip" id="rollcallStats">
+        <div class="stat-box"><div class="stat-val" style="color:var(--green)" id="statP">0</div><div class="stat-lbl">Present</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:#EA580C" id="statE">0</div><div class="stat-lbl">Excused</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--blue)" id="statL">0</div><div class="stat-lbl">Late</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--red)" id="statU">0</div><div class="stat-lbl">Unexcused</div></div>
+      </div>
+
+      <div id="rollcallList"></div>
+    </section>
+
+    <!-- ==================== TAB 2: PRACTICE PLANNER ==================== -->
+    <section id="tab-practice" class="tab-panel">
+      <div class="pill-bar no-print">
+        <button class="pill-btn active" id="subPracticePlanBtn" onclick="switchPracticeSub('plan')">📋 Practice Plans</button>
+        <button class="pill-btn" id="subDrillLibBtn" onclick="switchPracticeSub('library')">🏀 Saved Drill Library</button>
+      </div>
+
+      <!-- SUB-VIEW A: PRACTICE PLANS -->
+      <div id="practiceSub-plan">
+        <div class="card no-print">
+          <div class="section-header">
+            <h2 class="section-title">Practice Schedule & Drills</h2>
+            <div class="row">
+              <button class="btn-secondary btn-sm" onclick="window.print()">🖨 Gym Card</button>
+              <button class="btn-secondary btn-sm" onclick="duplicateCurrentPlan()">⧉ Duplicate</button>
+              <button class="btn-primary btn-sm" onclick="openNewPlanModal()">+ New Plan</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom: 10px;">
+            <div style="flex: 2; min-width: 210px;">
+              <label class="field-label">Select Practice Plan</label>
+              <select id="planSelect" onchange="selectPlan(this.value)"></select>
+            </div>
+            <div style="flex: 1; min-width: 110px;">
+              <label class="field-label">Target Mins</label>
+              <input type="number" id="planTargetMins" min="15" max="240" onchange="updatePlanMeta()" />
+            </div>
+            <div style="display:flex; gap:6px; align-self:flex-end;">
+              <button class="btn-success btn-sm" id="btnSyncAttendance" onclick="syncPlanToAttendance()">✓ Attendance</button>
+              <button class="btn-danger btn-sm" onclick="deleteCurrentPlan()">🗑</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom: 8px;">
+            <div style="flex: 1; min-width: 140px;">
+              <label class="field-label">Date</label>
+              <input type="date" id="planDateInput" onchange="updatePlanMeta()" />
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+              <label class="field-label">Gym Location</label>
+              <select id="planLocationInput" onchange="updatePlanMeta()">
+                <option value="Newman High School">Newman High School</option>
+                <option value="Holy Name">Holy Name</option>
+                <option value="St. Michael's">St. Michael's</option>
+                <option value="Other Gym">Other Gym</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">Practice Theme / Focus Points</label>
+            <input type="text" id="planThemeInput" placeholder="e.g., Press break, Box 1/Box 2 BLOBs, help-side rotation" onchange="updatePlanMeta()" />
+          </div>
+        </div>
+
+        <!-- Clock Summary & Plan Attachments -->
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <span class="section-title" id="planPrintTitle">Practice Plan</span>
+              <div style="font-size:12px; color:var(--text-muted);" id="planClockSummary">0 / 90 mins planned</div>
+            </div>
+            <div class="row no-print">
+              <label class="btn-secondary btn-sm" style="cursor:pointer;">
+                📎 Attach PDF/Diagram
+                <input type="file" accept=".pdf,image/*,.doc,.docx,.txt" style="display:none;" onchange="handleFileUpload(event, 'plan', currentPlanId)" />
+              </label>
+              <button class="btn-primary btn-sm" onclick="openAddBlockModal()">+ Add Drill Block</button>
+            </div>
+          </div>
+          <div id="planAttachmentsList"></div>
+        </div>
+
+        <div id="planBlocksContainer"></div>
+      </div>
+
+      <!-- SUB-VIEW B: SAVED DRILL LIBRARY -->
+      <div id="practiceSub-library" style="display:none;">
+        <div class="card">
+          <div class="section-header">
+            <h2 class="section-title">Saved Drill Library</h2>
+            <button class="btn-primary btn-sm" onclick="openDrillLibraryModal()">+ New Library Drill</button>
+          </div>
+          <div class="row">
+            <div style="flex: 2; min-width: 180px;">
+              <input type="text" id="drillSearchInput" placeholder="Search drills, notes, links..." oninput="renderDrillLibrary()" />
+            </div>
+            <div style="flex: 1; min-width: 140px;">
+              <select id="drillCategoryFilter" onchange="renderDrillLibrary()">
+                <option value="ALL">All Categories</option>
+                <option value="Warm-up">Warm-up</option>
+                <option value="Ball Handling">Ball Handling</option>
+                <option value="Shooting">Shooting</option>
+                <option value="Offense / Sets">Offense / Sets</option>
+                <option value="Defense">Defense</option>
+                <option value="Transition">Transition</option>
+                <option value="Scrimmage / Conditioning">Scrimmage / Conditioning</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="drillLibraryList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PLAYER FOCUS ==================== -->
+    <section id="tab-focus" class="tab-panel">
+      <div class="card">
+        <label class="field-label">Select Player</label>
+        <select id="focusPlayerSelect" onchange="renderPlayerFocusTab()"></select>
+      </div>
+      <div id="playerFocusDetailContainer"></div>
+    </section>
+
+    <!-- ==================== TAB 4: SEASON SUMMARY ==================== -->
+    <section id="tab-season" class="tab-panel">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Season Attendance & Accountability</h2>
+          <button class="btn-primary btn-sm" onclick="exportSeasonCSV()">⬇ Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortSeason('jersey')">#</th>
+                <th onclick="sortSeason('name')">Player</th>
+                <th onclick="sortSeason('pct')">Att %</th>
+                <th onclick="sortSeason('present')">P</th>
+                <th onclick="sortSeason('late')">L</th>
+                <th onclick="sortSeason('excused')">E</th>
+                <th onclick="sortSeason('unexcused')">U</th>
+                <th onclick="sortSeason('focus')">Open Focus</th>
+              </tr>
+            </thead>
+            <tbody id="seasonTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MANAGE & BACKUP ==================== -->
+    <section id="tab-manage" class="tab-panel">
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Data Backup & Transfer</h2>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+          All rosters, attendance, practice plans, and uploaded diagrams are saved offline on this device. Export a JSON backup before clearing browser data or to move plans to another device.
+        </p>
+        <div class="row">
+          <button class="btn-primary" onclick="exportJSONBackup()">⬇ Export JSON Backup</button>
+          <label class="btn-secondary" style="cursor:pointer;">
+            ⬆ Import JSON Backup
+            <input type="file" accept=".json" style="display:none;" onchange="importJSONBackup(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">Roster Management</h2>
+        </div>
+        <div class="row" style="margin-bottom: 12px;">
+          <div style="width: 85px;">
+            <input type="number" id="newPlayerJersey" placeholder="#" min="0" max="99" />
+          </div>
+          <div style="flex: 1;">
+            <input type="text" id="newPlayerName" placeholder="Player first name" />
+          </div>
+          <button class="btn-primary" onclick="addRosterPlayer()">+ Add</button>
+        </div>
+        <div id="manageRosterList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="rollcall" onclick="switchTab('rollcall')">
+      <span class="icon">✅</span><span>Roll Call</span>
+    </button>
+    <button class="nav-btn" data-tab="practice" onclick="switchTab('practice')">
+      <span class="icon">📋</span><span>Practice</span>
+    </button>
+    <button class="nav-btn" data-tab="focus" onclick="switchTab('focus')">
+      <span class="icon">🎯</span><span>Focus</span>
+    </button>
+    <button class="nav-btn" data-tab="season" onclick="switchTab('season')">
+      <span class="icon">📊</span><span>Season</span>
+    </button>
+    <button class="nav-btn" data-tab="manage" onclick="switchTab('manage')">
+      <span class="icon">⚙️</span><span>Manage</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: New Attendance Session -->
+  <div class="modal-backdrop" id="modalNewSession">
+    <div class="modal-sheet">
+      <div class="section-header">
+        <h3 class="section-title">Create Attendance Session</h3>
+        <button class="btn-secondary btn-sm" onclick="closeModal('modalNewSession')">✕</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Date</label>
+        <input type="date" id="newSessDate" />
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <div style="flex:1;">
+          <label class="field-label">Type</label>
+          <select id="newSessType">
+            <option value="Practice">Practice</option>
+            <option value="Game">Game</option>
+            <option value="Tournament">Tournament</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Location</label>
+          <select id="newSessLocation">
+            <option value="Newman High School">Newman High School</option>
+            <option value="Holy Name">Holy Name</option>
+            <option value="St. Michael's">St. Michael's</option>
+            <option value="Away Game">Away Game</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field-label">Label / Opponent (Optional)</label>
+        <input type="text" id="newSessLabel" placeholder="e.g., vs. Edgar, or Monday Practice" />
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="createSession()">Create Session</button>
+    </div>
+  </div>
+
+  <!-- Modal: Player Focus Drawer -->
+  <div class="modal-backdrop" id="modalPlayerDrawer">
+    <div class="modal-sheet">
+      <div class="section-header">
+        <h3 class="section-title" id="drawerPlayerTitle">Player Focus</h3>
+        <button class="btn-secondary btn-sm" onclick="closeModal('modalPlayerDrawer')">Done</button>
+      </div>
+      <div id="drawerPlayerBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: New Practice Plan -->
+  <div class="modal-backdrop" id="modalNewPlan">
+    <div class="modal-sheet">
+      <div class="section-header">
+        <h3 class="section-title">New Practice Plan</h3>
+        <button class="btn-secondary btn-sm" onclick="closeModal('modalNewPlan')">✕</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <div style="flex:1;">
+          <label class="field-label">Date</label>
+          <input type="date" id="newPlanDate" />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Location</label>
+          <select id="newPlanLocation">
+            <option value="Newman High School">Newman High School</option>
+            <option value="Holy Name">Holy Name</option>
+            <option value="St. Michael's">St. Michael's</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <div style="flex:2;">
+          <label class="field-label">Practice Theme</label>
+          <input type="text" id="newPlanTheme" placeholder="e.g., Half-court man defense & BLOBs" />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Target Mins</label>
+          <input type="number" id="newPlanMins" value="90" min="15" max="240" />
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="createPracticePlan()">Create Practice Plan</button>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Drill Block in Practice Plan -->
+  <div class="modal-backdrop" id="modalBlockEditor">
+    <div class="modal-sheet">
+      <div class="section-header">
+        <h3 class="section-title" id="blockModalTitle">Add Drill Block</h3>
+        <button class="btn-secondary btn-sm" onclick="closeModal('modalBlockEditor')">✕</button>
+      </div>
+
+      <div style="margin-bottom:10px; background:#F8FAFC; padding:10px; border-radius:8px; border:1px solid var(--border);">
+        <label class="field-label">Quick-Fill From Saved Drill Library</label>
+        <select id="blockLibraryPicker" onchange="prefillBlockFromLibrary(this.value)">
+          <option value="">-- Choose a saved drill (optional) --</option>
+        </select>
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <div style="flex:2;">
+          <label class="field-label">Drill / Segment Title</label>
+          <input type="text" id="blockTitle" placeholder="e.g., 4-on-4 Shell Drill" />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Minutes</label>
+          <input type="number" id="blockMinutes" value="15" min="1" max="120" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Category</label>
+        <select id="blockCategory">
+          <option value="Warm-up">Warm-up</option>
+          <option value="Ball Handling">Ball Handling</option>
+          <option value="Shooting">Shooting</option>
+          <option value="Offense / Sets">Offense / Sets</option>
+          <option value="Defense">Defense</option>
+          <option value="Transition">Transition</option>
+          <option value="Scrimmage / Conditioning">Scrimmage / Conditioning</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Coaching Points / Setup</label>
+        <textarea id="blockNotes" placeholder="Key cues, court setup, progression..."></textarea>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <div style="flex:1;">
+          <label class="field-label">Web Drill Link URL (Optional)</label>
+          <input type="url" id="blockLinkUrl" placeholder="https://youtube.com/..." />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Link Label (Optional)</label>
+          <input type="text" id="blockLinkLabel" placeholder="e.g., Shell Drill Video" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="blockSaveToLibrary" style="width:auto;" />
+        <label for="blockSaveToLibrary" style="font-size:13px; font-weight:600;">Also save a copy to Saved Drill Library</label>
+      </div>
+
+      <button class="btn-primary" style="width:100%;" onclick="saveBlockFromModal()">Save Drill Block</button>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Library Drill -->
+  <div class="modal-backdrop" id="modalLibraryDrill">
+    <div class="modal-sheet">
+      <div class="section-header">
+        <h3 class="section-title" id="libDrillModalTitle">New Library Drill</h3>
+        <button class="btn-secondary btn-sm" onclick="closeModal('modalLibraryDrill')">✕</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <div style="flex:2;">
+          <label class="field-label">Drill Title</label>
+          <input type="text" id="libDrillTitle" placeholder="e.g., 3-on-2 Continuous" />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Default Mins</label>
+          <input type="number" id="libDrillMins" value="12" min="1" max="120" />
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Category</label>
+        <select id="libDrillCategory">
+          <option value="Warm-up">Warm-up</option>
+          <option value="Ball Handling">Ball Handling</option>
+          <option value="Shooting">Shooting</option>
+          <option value="Offense / Sets">Offense / Sets</option>
+          <option value="Defense">Defense</option>
+          <option value="Transition">Transition</option>
+          <option value="Scrimmage / Conditioning">Scrimmage / Conditioning</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">Coaching Points & Description</label>
+        <textarea id="libDrillNotes" placeholder="Setup, rules, points of emphasis..."></textarea>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <div style="flex:1;">
+          <label class="field-label">Web Drill Link URL</label>
+          <input type="url" id="libDrillUrl" placeholder="https://..." />
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Link Label</label>
+          <input type="text" id="libDrillUrlLabel" placeholder="e.g., Coaching Breakdown" />
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="saveLibraryDrill()">Save to Library</button>
+    </div>
+  </div>
+
+  <!-- Modal: Offline File / Diagram Viewer -->
+  <div class="modal-backdrop" id="modalFileViewer">
+    <div class="modal-sheet" style="max-width:820px;">
+      <div class="section-header">
+        <h3 class="section-title" id="fileViewerTitle">Document Viewer</h3>
+        <div class="row">
+          <a id="fileDownloadLink" class="btn-primary btn-sm" style="text-decoration:none;">⬇ Download</a>
+          <button class="btn-secondary btn-sm" onclick="closeModal('modalFileViewer')">✕</button>
+        </div>
+      </div>
+      <div id="fileViewerBody" style="text-align:center; min-height:200px;"></div>
+    </div>
+  </div>
+
+  <div id="toast">Saved</div>
+
+  <script>
+    const STORAGE_KEY = 'newman_cardinals_tracker_v2';
+    const IDB_NAME = 'newman_cardinals_files_db';
+    const IDB_STORE = 'attachments';
+
+    const INITIAL_ROSTER = [
+      { jersey: 1, name: 'Maximo', active: true },
+      { jersey: 3, name: 'Ernie', active: true },
+      { jersey: 4, name: 'Zach', active: true },
+      { jersey: 5, name: 'George', active: true },
+      { jersey: 14, name: 'Carter', active: true },
+      { jersey: 15, name: 'Bennett', active: true },
+      { jersey: 20, name: 'Malcolm', active: true },
+      { jersey: 22, name: 'Victor', active: true },
+      { jersey: 23, name: 'Alistair', active: true },
+      { jersey: 25, name: 'Heuston', active: true },
+      { jersey: 30, name: 'Ray', active: true },
+      { jersey: 32, name: 'Brendan', active: true },
+      { jersey: 33, name: 'Eli', active: true },
+      { jersey: 40, name: 'James', active: true },
+      { jersey: 41, name: 'Jose', active: true }
+    ];
+
+    const PRESET_FOCUS_CHIPS = {
+      'Effort / Habits': [
+        'Hustle / Sprint off floor',
+        'Sideline attention & readiness',
+        'Vocal communication on D',
+        'Immediate transition sprint',
+        'Eyes on coach during huddles'
+      ],
+      'Offense': [
+        'Weak-hand dribble & finish',
+        'Jump stop in the paint (no travel)',
+        'Ball fakes & strong passes',
+        'Spacing & cutting after pass',
+        'Free throw routine & follow-through'
+      ],
+      'Defense': [
+        'Find man & box out on shot',
+        'Help-side position (ball-you-man)',
+        'Close out under control (chop feet)',
+        'Keep ball out of middle',
+        'Defend without reaching'
+      ]
+    };
+
+    const STARTER_DRILLS = [
+      {
+        id: 'drill_warmup_1',
+        title: 'Dynamic Warm-up & Two-Ball Handling',
+        category: 'Warm-up',
+        defaultMinutes: 10,
+        notes: 'Baseline-to-halfcourt dynamic stretches, pound dribbles, crossovers, and retreat dribbles with eyes up.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      },
+      {
+        id: 'drill_blob_1',
+        title: 'BLOB Sets: Stack / Box 1 / Box 2',
+        category: 'Offense / Sets',
+        defaultMinutes: 15,
+        notes: '5-on-0 walk-through then 5-on-5 live baseline out-of-bounds execution. Emphasize hard screen angles and vocal triggers.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      },
+      {
+        id: 'drill_motion_1',
+        title: '5-Out Motion & Ball-Swinging',
+        category: 'Offense / Sets',
+        defaultMinutes: 15,
+        notes: 'Pass, cut, and fill. Require 3 ball reversals before attacking closeouts or driving baseline.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      },
+      {
+        id: 'drill_shell_1',
+        title: '4-on-4 Help-Side Shell Drill',
+        category: 'Defense',
+        defaultMinutes: 15,
+        notes: 'Ball-you-man triangle, jump to the ball on every pass, loud "Ball / Deny / Help" calls, and box out on coach shot.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      },
+      {
+        id: 'drill_trans_1',
+        title: '3-on-2 with Chaser Transition Drill',
+        category: 'Transition',
+        defaultMinutes: 15,
+        notes: 'Fill wide lanes, middle ball handler attacks elbow, trailing defender sprints to recover and communicate.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      },
+      {
+        id: 'drill_ft_1',
+        title: 'Pressure Free Throws & Sprint Off Floor',
+        category: 'Shooting',
+        defaultMinutes: 10,
+        notes: 'Game-speed free throws; team sprints off the floor cleanly on whistle/sub call.',
+        linkUrl: '',
+        linkLabel: '',
+        attachments: []
+      }
+    ];
+
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.drillLibrary) parsed.drillLibrary = STARTER_DRILLS;
+          if (!parsed.practicePlans) parsed.practicePlans = [];
+          return parsed;
+        }
+      } catch (e) {
+        console.error('Failed to parse saved state:', e);
+      }
+
+      const defaultSessId = uid('sess');
+      const defaultPlanId = uid('plan');
+      const today = todayISO();
+
+      const initialAttendance = {};
+      INITIAL_ROSTER.forEach(p => { initialAttendance[p.jersey] = 'P'; });
+
+      return {
+        roster: INITIAL_ROSTER,
+        sessions: [
+          {
+            id: defaultSessId,
+            date: today,
+            type: 'Practice',
+            location: 'Newman High School',
+            label: 'Team Practice',
+            note: '',
+            linkedPlanId: defaultPlanId,
+            attendance: initialAttendance
+          }
+        ],
+        playerFocus: {},
+        playerNotes: {},
+        drillLibrary: STARTER_DRILLS,
+        practicePlans: [
+          {
+            id: defaultPlanId,
+            date: today,
+            location: 'Newman High School',
+            theme: 'Half-Court Shell Defense, BLOBs & Transition Hustle',
+            targetMinutes: 90,
+            linkedSessionId: defaultSessId,
+            attachments: [],
+            blocks: STARTER_DRILLS.map(d => ({
+              id: uid('blk'),
+              libraryDrillId: d.id,
+              title: d.title,
+              category: d.category,
+              minutes: d.defaultMinutes,
+              notes: d.notes,
+              linkUrl: d.linkUrl,
+              linkLabel: d.linkLabel,
+              attachments: []
+            }))
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentSessionId = state.sessions[0]?.id || null;
+    let currentPlanId = state.practicePlans[0]?.id || null;
+    let editingBlockId = null;
+    let editingLibraryDrillId = null;
+    let seasonSort = { key: 'jersey', asc: true };
+
+    function saveState(msg = 'Saved') {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (msg) showToast(msg);
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 1700);
+    }
+
+    /* ==================== INDEXEDDB FILE STORAGE ==================== */
+    function openFilesDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putFileBlob(record) {
+      const db = await openFilesDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getFileBlob(id) {
+      const db = await openFilesDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteFileBlob(id) {
+      const db = await openFilesDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function handleFileUpload(event, targetType, targetId, subBlockId = null) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const fileId = uid('file');
+      const meta = {
+        id: fileId,
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        size: file.size
+      };
+
+      await putFileBlob({ ...meta, blob: file });
+
+      if (targetType === 'plan') {
+        const plan = state.practicePlans.find(p => p.id === targetId);
+        if (plan) {
+          if (!plan.attachments) plan.attachments = [];
+          plan.attachments.push(meta);
+        }
+      } else if (targetType === 'block') {
+        const plan = state.practicePlans.find(p => p.id === targetId);
+        const blk = plan?.blocks.find(b => b.id === subBlockId);
+        if (blk) {
+          if (!blk.attachments) blk.attachments = [];
+          blk.attachments.push(meta);
+        }
+      } else if (targetType === 'library') {
+        const drill = state.drillLibrary.find(d => d.id === targetId);
+        if (drill) {
+          if (!drill.attachments) drill.attachments = [];
+          drill.attachments.push(meta);
+        }
+      }
+
+      event.target.value = '';
+      saveState('File attached offline');
+      renderPracticeTab();
+      renderDrillLibrary();
+    }
+
+    async function openAttachmentViewer(fileId) {
+      const record = await getFileBlob(fileId);
+      if (!record || !record.blob) {
+        alert('This file was created on another device and its binary blob is not stored locally on this browser.');
+        return;
+      }
+
+      const url = URL.createObjectURL(record.blob);
+      document.getElementById('fileViewerTitle').textContent = record.name;
+      const dlLink = document.getElementById('fileDownloadLink');
+      dlLink.href = url;
+      dlLink.download = record.name;
+
+      const body = document.getElementById('fileViewerBody');
+      if (record.type.startsWith('image/')) {
+        body.innerHTML = `<img src="${url}" style="max-width:100%; max-height:68vh; border-radius:8px;" alt="${record.name}" />`;
+      } else if (record.type === 'application/pdf') {
+        body.innerHTML = `<iframe src="${url}" style="width:100%; height:68vh; border:none; border-radius:8px;"></iframe>`;
+      } else {
+        body.innerHTML = `<p style="padding:24px;">Preview not available for <strong>${record.name}</strong>. Use the Download button above to open it on your device.</p>`;
+      }
+
+      openModal('modalFileViewer');
+    }
+
+    async function removeAttachment(targetType, targetId, fileId, subBlockId = null) {
+      if (!confirm('Remove this attached file?')) return;
+      if (targetType === 'plan') {
+        const plan = state.practicePlans.find(p => p.id === targetId);
+        if (plan) plan.attachments = (plan.attachments || []).filter(a => a.id !== fileId);
+      } else if (targetType === 'block') {
+        const plan = state.practicePlans.find(p => p.id === targetId);
+        const blk = plan?.blocks.find(b => b.id === subBlockId);
+        if (blk) blk.attachments = (blk.attachments || []).filter(a => a.id !== fileId);
+      } else if (targetType === 'library') {
+        const drill = state.drillLibrary.find(d => d.id === targetId);
+        if (drill) drill.attachments = (drill.attachments || []).filter(a => a.id !== fileId);
+      }
+      await deleteFileBlob(fileId);
+      saveState('Attachment removed');
+      renderPracticeTab();
+      renderDrillLibrary();
+    }
+
+    /* ==================== NAVIGATION & MODALS ==================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add('active');
+
+      if (tabName === 'rollcall') renderRollCallTab();
+      if (tabName === 'practice') { renderPracticeTab(); renderDrillLibrary(); }
+      if (tabName === 'focus') renderPlayerFocusTab();
+      if (tabName === 'season') renderSeasonTab();
+      if (tabName === 'manage') renderManageTab();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function activeRosterSorted() {
+      return state.roster
+        .filter(p => p.active)
+        .slice()
+        .sort((a, b) => a.jersey - b.jersey);
+    }
+
+    /* ==================== ROLL CALL TAB ==================== */
+    function renderRollCallTab() {
+      const sel = document.getElementById('sessionSelect');
+      sel.innerHTML = '';
+
+      if (!state.sessions.length) {
+        sel.innerHTML = '<option value="">No sessions yet</option>';
+        document.getElementById('rollcallList').innerHTML = '<div class="card">Tap <strong>+ New Session</strong> to start taking attendance.</div>';
+        return;
+      }
+
+      if (!state.sessions.some(s => s.id === currentSessionId)) {
+        currentSessionId = state.sessions[0].id;
+      }
+
+      state.sessions.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.date} • ${s.type} (${s.location})${s.label ? ' - ' + s.label : ''}`;
+        if (s.id === currentSessionId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      const sess = state.sessions.find(s => s.id === currentSessionId);
+      document.getElementById('sessionNoteInput').value = sess.note || '';
+
+      const jumpBtn = document.getElementById('btnJumpToPlan');
+      if (sess.linkedPlanId && state.practicePlans.some(p => p.id === sess.linkedPlanId)) {
+        jumpBtn.style.display = 'inline-block';
+      } else {
+        jumpBtn.style.display = 'none';
+      }
+
+      const players = activeRosterSorted();
+      let cP = 0, cE = 0, cL = 0, cU = 0;
+
+      const listEl = document.getElementById('rollcallList');
+      listEl.innerHTML = '';
+
+      players.forEach(p => {
+        const status = sess.attendance[p.jersey] || 'P';
+        if (status === 'P') cP++;
+        else if (status === 'E') cE++;
+        else if (status === 'L') cL++;
+        else if (status === 'U') cU++;
+
+        const openFocusCount = (state.playerFocus[p.jersey] || []).filter(f => !f.mastered).length;
+
+        const row = document.createElement('div');
+        row.className = 'player-card';
+        row.innerHTML = `
+          <div class="player-info" onclick="openPlayerDrawer(${p.jersey})">
+            <div class="player-name-row">
+              <span class="jersey-badge">#${p.jersey}</span>
+              <span class="player-name">${p.name}</span>
+            </div>
+            <div class="player-sub">
+              ${openFocusCount > 0 ? `<span class="focus-count-tag">🎯 ${openFocusCount} active focus</span>` : '<span>Tap for focus & notes</span>'}
+            </div>
+          </div>
+          <div class="att-group">
+            ${['P', 'E', 'L', 'U'].map(code => `
+              <button class="att-btn ${status === code ? 'active-' + code : ''}"
+                      onclick="setAttendance(${p.jersey}, '${code}')">${code}</button>
+            `).join('')}
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      document.getElementById('statP').textContent = cP;
+      document.getElementById('statE').textContent = cE;
+      document.getElementById('statL').textContent = cL;
+      document.getElementById('statU').textContent = cU;
+    }
+
+    function selectSession(id) {
+      currentSessionId = id;
+      renderRollCallTab();
+    }
+
+    function setAttendance(jersey, status) {
+      const sess = state.sessions.find(s => s.id === currentSessionId);
+      if (!sess) return;
+      sess.attendance[jersey] = status;
+      saveState('');
+      renderRollCallTab();
+    }
+
+    function markAllPresent() {
+      const sess = state.sessions.find(s => s.id === currentSessionId);
+      if (!sess) return;
+      activeRosterSorted().forEach(p => { sess.attendance[p.jersey] = 'P'; });
+      saveState('All players marked Present');
+      renderRollCallTab();
+    }
+
+    function updateSessionNote(val) {
+      const sess = state.sessions.find(s => s.id === currentSessionId);
+      if (!sess) return;
+      sess.note = val;
+      saveState('');
+    }
+
+    function openNewSessionModal() {
+      document.getElementById('newSessDate').value = todayISO();
+      document.getElementById('newSessLabel').value = '';
+      openModal('modalNewSession');
+    }
+
+    function createSession() {
+      const date = document.getElementById('newSessDate').value || todayISO();
+      const type = document.getElementById('newSessType').value;
+      const location = document.getElementById('newSessLocation').value;
+      const label = document.getElementById('newSessLabel').value.trim();
+
+      const att = {};
+      activeRosterSorted().forEach(p => { att[p.jersey] = 'P'; });
+
+      const newSess = {
+        id: uid('sess'),
+        date,
+        type,
+        location,
+        label,
+        note: '',
+        linkedPlanId: null,
+        attendance: att
+      };
+
+      state.sessions.unshift(newSess);
+      currentSessionId = newSess.id;
+      saveState('Session created');
+      closeModal('modalNewSession');
+      renderRollCallTab();
+    }
+
+    function deleteCurrentSession() {
+      if (!currentSessionId) return;
+      if (!confirm('Delete this attendance session?')) return;
+      state.sessions = state.sessions.filter(s => s.id !== currentSessionId);
+      currentSessionId = state.sessions[0]?.id || null;
+      saveState('Session deleted');
+      renderRollCallTab();
+    }
+
+    function jumpToLinkedPlan() {
+      const sess = state.sessions.find(s => s.id === currentSessionId);
+      if (sess?.linkedPlanId) {
+        currentPlanId = sess.linkedPlanId;
+        switchTab('practice');
+      }
+    }
+
+    /* ==================== PLAYER FOCUS (DRAWER & TAB) ==================== */
+    function renderPlayerFocusUI(jersey, containerEl) {
+      const player = state.roster.find(p => p.jersey === jersey);
+      if (!player) return;
+      const items = state.playerFocus[jersey] || [];
+      const openItems = items.filter(i => !i.mastered);
+      const masteredItems = items.filter(i => i.mastered);
+      const note = state.playerNotes[jersey] || '';
+
+      let chipsHtml = '';
+      Object.entries(PRESET_FOCUS_CHIPS).forEach(([cat, list]) => {
+        chipsHtml += `<div style="margin-bottom:8px;">
+          <div style="font-size:11px; font-weight:800; color:var(--text-muted);">${cat}</div>
+          <div class="chip-grid">
+            ${list.map(label => {
+              const isSelected = openItems.some(i => i.text === label);
+              return `<button class="chip ${isSelected ? 'selected' : ''}" onclick="togglePresetChip(${jersey}, '${cat.replace(/'/g, "\'")}', '${label.replace(/'/g, "\'")}')">${isSelected ? '✓ ' : '+ '}${label}</button>`;
+            }).join('')}
+          </div>
+        </div>`;
+      });
+
+      containerEl.innerHTML = `
+        <div class="card">
+          <div class="section-header">
+            <h3 class="section-title">#${player.jersey} ${player.name} — Quick Focus Chips</h3>
+          </div>
+          ${chipsHtml}
+          <div class="row" style="margin-top:10px;">
+            <select id="customFocusCat_${jersey}" style="width:130px;">
+              <option value="Effort / Habits">Effort / Habits</option>
+              <option value="Offense">Offense</option>
+              <option value="Defense">Defense</option>
+            </select>
+            <input type="text" id="customFocusInput_${jersey}" placeholder="Custom skill or habit..." style="flex:1;" />
+            <button class="btn-primary btn-sm" onclick="addCustomFocus(${jersey})">Add</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:8px;">Active Things to Work On (${openItems.length})</h3>
+          ${openItems.length === 0 ? '<p style="font-size:13px; color:var(--text-muted); margin:0;">No active focus items assigned yet.</p>' : ''}
+          ${openItems.map(item => `
+            <div class="focus-item-row">
+              <div>
+                <span class="focus-cat-badge">${item.category}</span>
+                <strong style="font-size:13px;">${item.text}</strong>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Added ${item.addedDate}</div>
+              </div>
+              <div class="row">
+                <button class="btn-success btn-xs" onclick="toggleFocusMastered(${jersey}, '${item.id}', true)">✓ Mastered</button>
+                <button class="btn-danger btn-xs" onclick="deleteFocusItem(${jersey}, '${item.id}')">✕</button>
+              </div>
+            </div>
+          `).join('')}
+
+          ${masteredItems.length > 0 ? `
+            <h4 style="font-size:12px; color:var(--text-muted); margin:12px 0 6px;">Mastered (${masteredItems.length})</h4>
+            ${masteredItems.map(item => `
+              <div class="focus-item-row" style="opacity:0.72; background:#F8FAFC;">
+                <div>
+                  <span style="text-decoration:line-through; font-size:13px;">${item.text}</span>
+                  <div style="font-size:11px; color:var(--green);">Mastered ${item.masteredDate || ''}</div>
+                </div>
+                <button class="btn-secondary btn-xs" onclick="toggleFocusMastered(${jersey}, '${item.id}', false)">Reopen</button>
+              </div>
+            `).join('')}
+          ` : ''}
+        </div>
+
+        <div class="card">
+          <label class="field-label">Season Coach Notes for #${player.jersey} ${player.name}</label>
+          <textarea placeholder="Strengths, positioning, parent communication notes..." oninput="updatePlayerNote(${jersey}, this.value)">${note}</textarea>
+        </div>
+      `;
+    }
+
+    function openPlayerDrawer(jersey) {
+      const p = state.roster.find(x => x.jersey === jersey);
+      document.getElementById('drawerPlayerTitle').textContent = `#${p.jersey} ${p.name}`;
+      renderPlayerFocusUI(jersey, document.getElementById('drawerPlayerBody'));
+      openModal('modalPlayerDrawer');
+    }
+
+    function renderPlayerFocusTab() {
+      const sel = document.getElementById('focusPlayerSelect');
+      const players = activeRosterSorted();
+      const prevVal = Number(sel.value);
+      sel.innerHTML = players.map(p => `<option value="${p.jersey}" ${p.jersey === prevVal ? 'selected' : ''}>#${p.jersey} ${p.name}</option>`).join('');
+      const chosen = Number(sel.value) || players[0]?.jersey;
+      if (chosen != null) {
+        renderPlayerFocusUI(chosen, document.getElementById('playerFocusDetailContainer'));
+      }
+    }
+
+    function togglePresetChip(jersey, category, text) {
+      if (!state.playerFocus[jersey]) state.playerFocus[jersey] = [];
+      const existingIdx = state.playerFocus[jersey].findIndex(i => !i.mastered && i.text === text);
+      if (existingIdx >= 0) {
+        state.playerFocus[jersey].splice(existingIdx, 1);
+      } else {
+        state.playerFocus[jersey].unshift({
+          id: uid('foc'),
+          category,
+          text,
+          mastered: false,
+          addedDate: todayISO()
+        });
+      }
+      saveState('Focus updated');
+      refreshFocusViews(jersey);
+    }
+
+    function addCustomFocus(jersey) {
+      const input = document.getElementById(`customFocusInput_${jersey}`);
+      const cat = document.getElementById(`customFocusCat_${jersey}`).value;
+      const text = input.value.trim();
+      if (!text) return;
+      if (!state.playerFocus[jersey]) state.playerFocus[jersey] = [];
+      state.playerFocus[jersey].unshift({
+        id: uid('foc'),
+        category: cat,
+        text,
+        mastered: false,
+        addedDate: todayISO()
+      });
+      input.value = '';
+      saveState('Focus added');
+      refreshFocusViews(jersey);
+    }
+
+    function toggleFocusMastered(jersey, itemId, mastered) {
+      const item = (state.playerFocus[jersey] || []).find(i => i.id === itemId);
+      if (item) {
+        item.mastered = mastered;
+        item.masteredDate = mastered ? todayISO() : null;
+        saveState(mastered ? 'Marked mastered!' : 'Reopened');
+        refreshFocusViews(jersey);
+      }
+    }
+
+    function deleteFocusItem(jersey, itemId) {
+      state.playerFocus[jersey] = (state.playerFocus[jersey] || []).filter(i => i.id !== itemId);
+      saveState('Removed');
+      refreshFocusViews(jersey);
+    }
+
+    function updatePlayerNote(jersey, val) {
+      state.playerNotes[jersey] = val;
+      saveState('');
+    }
+
+    function refreshFocusViews(jersey) {
+      if (document.getElementById('modalPlayerDrawer').classList.contains('open')) {
+        renderPlayerFocusUI(jersey, document.getElementById('drawerPlayerBody'));
+      }
+      if (document.getElementById('tab-focus').classList.contains('active')) {
+        renderPlayerFocusTab();
+      }
+      renderRollCallTab();
+    }
+
+    /* ==================== PRACTICE PLANNER & DRILL LIBRARY ==================== */
+    function switchPracticeSub(sub) {
+      document.getElementById('subPracticePlanBtn').classList.toggle('active', sub === 'plan');
+      document.getElementById('subDrillLibBtn').classList.toggle('active', sub === 'library');
+      document.getElementById('practiceSub-plan').style.display = sub === 'plan' ? 'block' : 'none';
+      document.getElementById('practiceSub-library').style.display = sub === 'library' ? 'block' : 'none';
+      if (sub === 'library') renderDrillLibrary();
+      else renderPracticeTab();
+    }
+
+    function formatClock(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}:${String(m).padStart(2, '0')}`;
+    }
+
+    function renderPracticeTab() {
+      const sel = document.getElementById('planSelect');
+      sel.innerHTML = '';
+
+      if (!state.practicePlans.length) {
+        sel.innerHTML = '<option value="">No practice plans yet</option>';
+        document.getElementById('planBlocksContainer').innerHTML = '<div class="card">Tap <strong>+ New Plan</strong> to create your first practice schedule.</div>';
+        return;
+      }
+
+      if (!state.practicePlans.some(p => p.id === currentPlanId)) {
+        currentPlanId = state.practicePlans[0].id;
+      }
+
+      state.practicePlans.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.date} • ${p.location}${p.theme ? ' — ' + p.theme : ''}`;
+        if (p.id === currentPlanId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      document.getElementById('planDateInput').value = plan.date;
+      document.getElementById('planLocationInput').value = plan.location;
+      document.getElementById('planThemeInput').value = plan.theme || '';
+      document.getElementById('planTargetMins').value = plan.targetMinutes || 90;
+      document.getElementById('planPrintTitle').textContent = `${plan.date} • ${plan.location}${plan.theme ? ' — ' + plan.theme : ''}`;
+
+      const syncBtn = document.getElementById('btnSyncAttendance');
+      if (plan.linkedSessionId && state.sessions.some(s => s.id === plan.linkedSessionId)) {
+        syncBtn.textContent = '✅ Open Roll Call';
+      } else {
+        syncBtn.textContent = '+ Start Roll Call';
+      }
+
+      // Plan-level attachments
+      const planAttEl = document.getElementById('planAttachmentsList');
+      planAttEl.innerHTML = (plan.attachments || []).map(att => `
+        <span class="doc-chip">
+          <span onclick="openAttachmentViewer('${att.id}')">📄 ${att.name}</span>
+          <span class="no-print" style="color:var(--red); margin-left:4px;" onclick="removeAttachment('plan', '${plan.id}', '${att.id}')">✕</span>
+        </span>
+      `).join('');
+
+      // Drill Blocks
+      const container = document.getElementById('planBlocksContainer');
+      container.innerHTML = '';
+
+      let runningMins = 0;
+      plan.blocks.forEach((blk, idx) => {
+        const startStr = formatClock(runningMins);
+        runningMins += Number(blk.minutes) || 0;
+        const endStr = formatClock(runningMins);
+
+        const blockEl = document.createElement('div');
+        blockEl.className = 'timeline-block';
+        blockEl.innerHTML = `
+          <div class="section-header" style="margin-bottom:6px;">
+            <div class="row">
+              <span class="time-badge">${startStr} – ${endStr}</span>
+              <span class="cat-pill">${blk.category}</span>
+            </div>
+            <div class="row no-print">
+              <input type="number" value="${blk.minutes}" min="1" max="120" style="width:62px; padding:4px 6px; font-size:12px;"
+                     onchange="updateBlockMinutes('${blk.id}', this.value)" title="Minutes" />
+              <button class="btn-secondary btn-xs" onclick="moveBlock(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+              <button class="btn-secondary btn-xs" onclick="moveBlock(${idx}, 1)" ${idx === plan.blocks.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="btn-secondary btn-xs" onclick="openEditBlockModal('${blk.id}')">✎</button>
+              <button class="btn-danger btn-xs" onclick="deleteBlock('${blk.id}')">🗑</button>
+            </div>
+          </div>
+
+          <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${blk.title} <span style="font-weight:600; color:var(--text-muted); font-size:12px;">(${blk.minutes} min)</span></div>
+          ${blk.notes ? `<div style="font-size:13px; color:#334155; white-space:pre-line;">${blk.notes}</div>` : ''}
+
+          <div>
+            ${blk.linkUrl ? `<a href="${blk.linkUrl}" target="_blank" rel="noopener" class="link-chip">🔗 ${blk.linkLabel || 'Web Drill Link'}</a>` : ''}
+            ${(blk.attachments || []).map(att => `
+              <span class="doc-chip">
+                <span onclick="openAttachmentViewer('${att.id}')">📎 ${att.name}</span>
+                <span class="no-print" style="color:var(--red); margin-left:4px;" onclick="removeAttachment('block', '${plan.id}', '${att.id}', '${blk.id}')">✕</span>
+              </span>
+            `).join('')}
+            <label class="doc-chip no-print" style="background:#fff; border-style:dashed;">
+              + File/Diagram
+              <input type="file" accept=".pdf,image/*,.doc,.docx,.txt" style="display:none;" onchange="handleFileUpload(event, 'block', '${plan.id}', '${blk.id}')" />
+            </label>
+          </div>
+        `;
+        container.appendChild(blockEl);
+      });
+
+      const target = Number(plan.targetMinutes) || 90;
+      const summaryEl = document.getElementById('planClockSummary');
+      if (runningMins > target) {
+        summaryEl.innerHTML = `<span style="color:var(--red); font-weight:800;">⚠️ ${runningMins} / ${target} mins planned (+${runningMins - target}m over)</span>`;
+      } else {
+        summaryEl.textContent = `${runningMins} / ${target} mins planned (${target - runningMins}m remaining)`;
+      }
+    }
+
+    function selectPlan(id) {
+      currentPlanId = id;
+      renderPracticeTab();
+    }
+
+    function updatePlanMeta() {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+      plan.date = document.getElementById('planDateInput').value;
+      plan.location = document.getElementById('planLocationInput').value;
+      plan.theme = document.getElementById('planThemeInput').value;
+      plan.targetMinutes = Number(document.getElementById('planTargetMins').value) || 90;
+      saveState('');
+      renderPracticeTab();
+    }
+
+    function openNewPlanModal() {
+      document.getElementById('newPlanDate').value = todayISO();
+      document.getElementById('newPlanTheme').value = '';
+      document.getElementById('newPlanMins').value = 90;
+      openModal('modalNewPlan');
+    }
+
+    function createPracticePlan() {
+      const date = document.getElementById('newPlanDate').value || todayISO();
+      const location = document.getElementById('newPlanLocation').value;
+      const theme = document.getElementById('newPlanTheme').value.trim();
+      const targetMinutes = Number(document.getElementById('newPlanMins').value) || 90;
+
+      const newPlan = {
+        id: uid('plan'),
+        date,
+        location,
+        theme,
+        targetMinutes,
+        linkedSessionId: null,
+        attachments: [],
+        blocks: []
+      };
+      state.practicePlans.unshift(newPlan);
+      currentPlanId = newPlan.id;
+      saveState('Practice plan created');
+      closeModal('modalNewPlan');
+      renderPracticeTab();
+    }
+
+    function duplicateCurrentPlan() {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+      const copy = JSON.parse(JSON.stringify(plan));
+      copy.id = uid('plan');
+      copy.date = todayISO();
+      copy.linkedSessionId = null;
+      copy.theme = (copy.theme ? copy.theme + ' (Copy)' : 'Copied Practice Plan');
+      copy.blocks.forEach(b => { b.id = uid('blk'); });
+      state.practicePlans.unshift(copy);
+      currentPlanId = copy.id;
+      saveState('Practice plan duplicated');
+      renderPracticeTab();
+    }
+
+    function deleteCurrentPlan() {
+      if (!currentPlanId) return;
+      if (!confirm('Delete this practice plan?')) return;
+      state.practicePlans = state.practicePlans.filter(p => p.id !== currentPlanId);
+      currentPlanId = state.practicePlans[0]?.id || null;
+      saveState('Plan deleted');
+      renderPracticeTab();
+    }
+
+    function syncPlanToAttendance() {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+
+      if (plan.linkedSessionId && state.sessions.some(s => s.id === plan.linkedSessionId)) {
+        currentSessionId = plan.linkedSessionId;
+        switchTab('rollcall');
+        return;
+      }
+
+      const att = {};
+      activeRosterSorted().forEach(p => { att[p.jersey] = 'P'; });
+      const newSess = {
+        id: uid('sess'),
+        date: plan.date,
+        type: 'Practice',
+        location: plan.location,
+        label: plan.theme || 'Practice',
+        note: '',
+        linkedPlanId: plan.id,
+        attendance: att
+      };
+      state.sessions.unshift(newSess);
+      plan.linkedSessionId = newSess.id;
+      currentSessionId = newSess.id;
+      saveState('Linked attendance session created');
+      switchTab('rollcall');
+    }
+
+    function populateLibraryPicker() {
+      const picker = document.getElementById('blockLibraryPicker');
+      picker.innerHTML = '<option value="">-- Choose a saved drill (optional) --</option>';
+      state.drillLibrary.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = `[${d.category}] ${d.title} (${d.defaultMinutes}m)`;
+        picker.appendChild(opt);
+      });
+    }
+
+    function openAddBlockModal() {
+      editingBlockId = null;
+      document.getElementById('blockModalTitle').textContent = 'Add Drill Block';
+      populateLibraryPicker();
+      document.getElementById('blockTitle').value = '';
+      document.getElementById('blockMinutes').value = 15;
+      document.getElementById('blockCategory').value = 'Offense / Sets';
+      document.getElementById('blockNotes').value = '';
+      document.getElementById('blockLinkUrl').value = '';
+      document.getElementById('blockLinkLabel').value = '';
+      document.getElementById('blockSaveToLibrary').checked = false;
+      openModal('modalBlockEditor');
+    }
+
+    function openEditBlockModal(blockId) {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      const blk = plan?.blocks.find(b => b.id === blockId);
+      if (!blk) return;
+      editingBlockId = blockId;
+      document.getElementById('blockModalTitle').textContent = 'Edit Drill Block';
+      populateLibraryPicker();
+      document.getElementById('blockTitle').value = blk.title;
+      document.getElementById('blockMinutes').value = blk.minutes;
+      document.getElementById('blockCategory').value = blk.category;
+      document.getElementById('blockNotes').value = blk.notes || '';
+      document.getElementById('blockLinkUrl').value = blk.linkUrl || '';
+      document.getElementById('blockLinkLabel').value = blk.linkLabel || '';
+      document.getElementById('blockSaveToLibrary').checked = false;
+      openModal('modalBlockEditor');
+    }
+
+    function prefillBlockFromLibrary(drillId) {
+      const drill = state.drillLibrary.find(d => d.id === drillId);
+      if (!drill) return;
+      document.getElementById('blockTitle').value = drill.title;
+      document.getElementById('blockMinutes').value = drill.defaultMinutes;
+      document.getElementById('blockCategory').value = drill.category;
+      document.getElementById('blockNotes').value = drill.notes || '';
+      document.getElementById('blockLinkUrl').value = drill.linkUrl || '';
+      document.getElementById('blockLinkLabel').value = drill.linkLabel || '';
+    }
+
+    function saveBlockFromModal() {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+
+      const title = document.getElementById('blockTitle').value.trim();
+      if (!title) { alert('Please enter a drill title.'); return; }
+      const minutes = Number(document.getElementById('blockMinutes').value) || 10;
+      const category = document.getElementById('blockCategory').value;
+      const notes = document.getElementById('blockNotes').value.trim();
+      const linkUrl = document.getElementById('blockLinkUrl').value.trim();
+      const linkLabel = document.getElementById('blockLinkLabel').value.trim();
+      const libId = document.getElementById('blockLibraryPicker').value || null;
+
+      if (editingBlockId) {
+        const blk = plan.blocks.find(b => b.id === editingBlockId);
+        if (blk) {
+          Object.assign(blk, { title, minutes, category, notes, linkUrl, linkLabel });
+        }
+      } else {
+        const inheritedAtts = libId
+          ? JSON.parse(JSON.stringify((state.drillLibrary.find(d => d.id === libId)?.attachments) || []))
+          : [];
+        plan.blocks.push({
+          id: uid('blk'),
+          libraryDrillId: libId,
+          title,
+          minutes,
+          category,
+          notes,
+          linkUrl,
+          linkLabel,
+          attachments: inheritedAtts
+        });
+      }
+
+      if (document.getElementById('blockSaveToLibrary').checked) {
+        state.drillLibrary.unshift({
+          id: uid('drill'),
+          title,
+          category,
+          defaultMinutes: minutes,
+          notes,
+          linkUrl,
+          linkLabel,
+          attachments: []
+        });
+      }
+
+      saveState('Drill block saved');
+      closeModal('modalBlockEditor');
+      renderPracticeTab();
+    }
+
+    function updateBlockMinutes(blockId, mins) {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      const blk = plan?.blocks.find(b => b.id === blockId);
+      if (blk) {
+        blk.minutes = Math.max(1, Number(mins) || 1);
+        saveState('');
+        renderPracticeTab();
+      }
+    }
+
+    function moveBlock(index, dir) {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+      const target = index + dir;
+      if (target < 0 || target >= plan.blocks.length) return;
+      const temp = plan.blocks[index];
+      plan.blocks[index] = plan.blocks[target];
+      plan.blocks[target] = temp;
+      saveState('');
+      renderPracticeTab();
+    }
+
+    function deleteBlock(blockId) {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      if (!plan) return;
+      plan.blocks = plan.blocks.filter(b => b.id !== blockId);
+      saveState('Block removed');
+      renderPracticeTab();
+    }
+
+    /* ==================== SAVED DRILL LIBRARY ==================== */
+    function renderDrillLibrary() {
+      const query = (document.getElementById('drillSearchInput')?.value || '').toLowerCase();
+      const catFilter = document.getElementById('drillCategoryFilter')?.value || 'ALL';
+      const listEl = document.getElementById('drillLibraryList');
+      if (!listEl) return;
+
+      const filtered = state.drillLibrary.filter(d => {
+        const matchesCat = catFilter === 'ALL' || d.category === catFilter;
+        const matchesQ = !query || d.title.toLowerCase().includes(query) || (d.notes || '').toLowerCase().includes(query);
+        return matchesCat && matchesQ;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="card">No matching drills found in your library.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(d => `
+        <div class="card">
+          <div class="section-header" style="margin-bottom:6px;">
+            <div>
+              <span class="cat-pill">${d.category}</span>
+              <span style="font-size:12px; color:var(--text-muted); font-weight:700; margin-left:6px;">${d.defaultMinutes} mins</span>
+            </div>
+            <div class="row">
+              <button class="btn-primary btn-xs" onclick="addLibraryDrillToCurrentPlan('${d.id}')">+ Add to Plan</button>
+              <button class="btn-secondary btn-xs" onclick="openDrillLibraryModal('${d.id}')">✎</button>
+              <button class="btn-danger btn-xs" onclick="deleteLibraryDrill('${d.id}')">🗑</button>
+            </div>
+          </div>
+          <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${d.title}</div>
+          ${d.notes ? `<div style="font-size:13px; color:#334155; margin-bottom:6px;">${d.notes}</div>` : ''}
+          <div>
+            ${d.linkUrl ? `<a href="${d.linkUrl}" target="_blank" rel="noopener" class="link-chip">🔗 ${d.linkLabel || 'Web Drill Link'}</a>` : ''}
+            ${(d.attachments || []).map(att => `
+              <span class="doc-chip">
+                <span onclick="openAttachmentViewer('${att.id}')">📎 ${att.name}</span>
+                <span style="color:var(--red); margin-left:4px;" onclick="removeAttachment('library', '${d.id}', '${att.id}')">✕</span>
+              </span>
+            `).join('')}
+            <label class="doc-chip" style="background:#fff; border-style:dashed;">
+              + Attach Diagram/PDF
+              <input type="file" accept=".pdf,image/*,.doc,.docx,.txt" style="display:none;" onchange="handleFileUpload(event, 'library', '${d.id}')" />
+            </label>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openDrillLibraryModal(drillId = null) {
+      editingLibraryDrillId = drillId;
+      if (drillId) {
+        const d = state.drillLibrary.find(x => x.id === drillId);
+        document.getElementById('libDrillModalTitle').textContent = 'Edit Library Drill';
+        document.getElementById('libDrillTitle').value = d.title;
+        document.getElementById('libDrillMins').value = d.defaultMinutes;
+        document.getElementById('libDrillCategory').value = d.category;
+        document.getElementById('libDrillNotes').value = d.notes || '';
+        document.getElementById('libDrillUrl').value = d.linkUrl || '';
+        document.getElementById('libDrillUrlLabel').value = d.linkLabel || '';
+      } else {
+        document.getElementById('libDrillModalTitle').textContent = 'New Library Drill';
+        document.getElementById('libDrillTitle').value = '';
+        document.getElementById('libDrillMins').value = 12;
+        document.getElementById('libDrillCategory').value = 'Offense / Sets';
+        document.getElementById('libDrillNotes').value = '';
+        document.getElementById('libDrillUrl').value = '';
+        document.getElementById('libDrillUrlLabel').value = '';
+      }
+      openModal('modalLibraryDrill');
+    }
+
+    function saveLibraryDrill() {
+      const title = document.getElementById('libDrillTitle').value.trim();
+      if (!title) { alert('Enter a drill title.'); return; }
+      const payload = {
+        title,
+        defaultMinutes: Number(document.getElementById('libDrillMins').value) || 10,
+        category: document.getElementById('libDrillCategory').value,
+        notes: document.getElementById('libDrillNotes').value.trim(),
+        linkUrl: document.getElementById('libDrillUrl').value.trim(),
+        linkLabel: document.getElementById('libDrillUrlLabel').value.trim()
+      };
+
+      if (editingLibraryDrillId) {
+        const d = state.drillLibrary.find(x => x.id === editingLibraryDrillId);
+        if (d) Object.assign(d, payload);
+      } else {
+        state.drillLibrary.unshift({ id: uid('drill'), ...payload, attachments: [] });
+      }
+
+      saveState('Library drill saved');
+      closeModal('modalLibraryDrill');
+      renderDrillLibrary();
+    }
+
+    function deleteLibraryDrill(drillId) {
+      if (!confirm('Delete this drill from your saved library?')) return;
+      state.drillLibrary = state.drillLibrary.filter(d => d.id !== drillId);
+      saveState('Deleted');
+      renderDrillLibrary();
+    }
+
+    function addLibraryDrillToCurrentPlan(drillId) {
+      const plan = state.practicePlans.find(p => p.id === currentPlanId);
+      const drill = state.drillLibrary.find(d => d.id === drillId);
+      if (!plan || !drill) {
+        alert('Create or select a practice plan first.');
+        return;
+      }
+      plan.blocks.push({
+        id: uid('blk'),
+        libraryDrillId: drill.id,
+        title: drill.title,
+        category: drill.category,
+        minutes: drill.defaultMinutes,
+        notes: drill.notes,
+        linkUrl: drill.linkUrl,
+        linkLabel: drill.linkLabel,
+        attachments: JSON.parse(JSON.stringify(drill.attachments || []))
+      });
+      saveState(`Added "${drill.title}" to plan`);
+      switchPracticeSub('plan');
+    }
+
+    /* ==================== SEASON SUMMARY TAB ==================== */
+    function computeSeasonRows() {
+      return activeRosterSorted().map(p => {
+        let present = 0, late = 0, excused = 0, unexcused = 0;
+        state.sessions.forEach(s => {
+          const st = s.attendance[p.jersey];
+          if (st === 'P') present++;
+          else if (st === 'L') late++;
+          else if (st === 'E') excused++;
+          else if (st === 'U') unexcused++;
+        });
+        const total = present + late + excused + unexcused;
+        const pct = total > 0 ? Math.round(((present + late) / total) * 100) : 100;
+        const focus = (state.playerFocus[p.jersey] || []).filter(f => !f.mastered).length;
+        return { jersey: p.jersey, name: p.name, present, late, excused, unexcused, pct, focus };
+      });
+    }
+
+    function sortSeason(key) {
+      if (seasonSort.key === key) seasonSort.asc = !seasonSort.asc;
+      else { seasonSort.key = key; seasonSort.asc = (key === 'jersey' || key === 'name'); }
+      renderSeasonTab();
+    }
+
+    function renderSeasonTab() {
+      const rows = computeSeasonRows().sort((a, b) => {
+        const vA = a[seasonSort.key];
+        const vB = b[seasonSort.key];
+        if (typeof vA === 'string') return seasonSort.asc ? vA.localeCompare(vB) : vB.localeCompare(vA);
+        return seasonSort.asc ? vA - vB : vB - vA;
+      });
+
+      const tbody = document.getElementById('seasonTableBody');
+      tbody.innerHTML = rows.map(r => {
+        const cls = r.pct >= 85 ? 'pct-good' : (r.pct >= 70 ? 'pct-warn' : 'pct-bad');
+        return `
+          <tr onclick="openPlayerDrawer(${r.jersey})" style="cursor:pointer;">
+            <td><strong>#${r.jersey}</strong></td>
+            <td><strong>${r.name}</strong></td>
+            <td class="${cls}">${r.pct}%</td>
+            <td>${r.present}</td>
+            <td>${r.late}</td>
+            <td>${r.excused}</td>
+            <td style="${r.unexcused > 0 ? 'color:var(--red); font-weight:800;' : ''}">${r.unexcused}</td>
+            <td>${r.focus > 0 ? `<span class="focus-count-tag">${r.focus}</span>` : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportSeasonCSV() {
+      const rows = computeSeasonRows();
+      const header = ['Jersey', 'Player', 'Attendance %', 'Present', 'Late', 'Excused', 'Unexcused', 'Active Focus Areas', 'Coach Notes'];
+      const lines = [header.join(',')];
+
+      rows.forEach(r => {
+        const focusList = (state.playerFocus[r.jersey] || [])
+          .filter(f => !f.mastered)
+          .map(f => `[${f.category}] ${f.text}`)
+          .join('; ');
+        const note = (state.playerNotes[r.jersey] || '').replace(/"/g, '""');
+        lines.push([
+          r.jersey,
+          `"${r.name}"`,
+          `${r.pct}%`,
+          r.present,
+          r.late,
+          r.excused,
+          r.unexcused,
+          `"${focusList.replace(/"/g, '""')}"`,
+          `"${note}"`
+        ].join(','));
+      });
+
+      const blob = new Blob([lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `newman_cardinals_season_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ==================== MANAGE & BACKUP TAB ==================== */
+    function renderManageTab() {
+      const list = document.getElementById('manageRosterList');
+      const sorted = state.roster.slice().sort((a, b) => a.jersey - b.jersey);
+      list.innerHTML = sorted.map(p => `
+        <div class="focus-item-row" style="${p.active ? '' : 'opacity:0.55;'}">
+          <div>
+            <span class="jersey-badge">#${p.jersey}</span>
+            <strong style="margin-left:8px;">${p.name}</strong>
+            ${p.active ? '' : '<span style="font-size:11px; color:var(--text-muted); margin-left:6px;">(Archived)</span>'}
+          </div>
+          <button class="btn-secondary btn-xs" onclick="togglePlayerActive(${p.jersey})">
+            ${p.active ? 'Archive' : 'Restore'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addRosterPlayer() {
+      const jersey = Number(document.getElementById('newPlayerJersey').value);
+      const name = document.getElementById('newPlayerName').value.trim();
+      if (!name || isNaN(jersey)) { alert('Enter jersey # and player name.'); return; }
+      if (state.roster.some(p => p.jersey === jersey)) { alert(`Jersey #${jersey} already exists.`); return; }
+      state.roster.push({ jersey, name, active: true });
+      document.getElementById('newPlayerJersey').value = '';
+      document.getElementById('newPlayerName').value = '';
+      saveState('Player added');
+      renderManageTab();
+    }
+
+    function togglePlayerActive(jersey) {
+      const p = state.roster.find(x => x.jersey === jersey);
+      if (p) {
+        p.active = !p.active;
+        saveState(p.active ? 'Player restored' : 'Player archived');
+        renderManageTab();
+      }
+    }
+
+    function exportJSONBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `newman_cardinals_backup_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!imported.roster || !imported.sessions) {
+            alert('Invalid backup file.');
+            return;
+          }
+          state = imported;
+          currentSessionId = state.sessions[0]?.id || null;
+          currentPlanId = state.practicePlans?.[0]?.id || null;
+          saveState('Backup restored!');
+          renderRollCallTab();
+        } catch (err) {
+          alert('Could not read JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    /* ==================== INIT ==================== */
+    window.addEventListener('online', () => {
+      document.getElementById('offlineStatus').textContent = '● Online & Synced';
+    });
+    window.addEventListener('offline', () => {
+      document.getElementById('offlineStatus').textContent = '● Offline Mode';
+    });
+
+    renderRollCallTab();
+  </script>
+</body>
+</html>

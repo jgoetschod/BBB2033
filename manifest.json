@@ -1,0 +1,19 @@
+{
+  "name": "Newman Cardinals 6th Grade Basketball",
+  "short_name": "Cardinals Hoops",
+  "description": "Offline attendance, player focus, and practice planner for Newman Cardinals 6th-grade boys basketball.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#8B0000",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%238B0000'/><circle cx='256' cy='256' r='165' fill='%23F97316' stroke='%23FFFFFF' stroke-width='18'/><path d='M91 256h330M256 91v330M140 140c65 65 65 167 0 232M372 140c-65 65-65 167 0 232' fill='none' stroke='%23FFFFFF' stroke-width='16'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
